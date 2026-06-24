@@ -740,6 +740,69 @@
     </section>
 
     <section>
+      <h2>Test Matrix</h2>
+      <p>The next useful work is not another uninstrumented high-temperature firing. The goal is to separate "controller lost power", "kiln lost heating power", "kiln had power but could not keep up", and "the program or thermocouple made the controller stop heating."</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Test</th>
+              <th>Run condition</th>
+              <th>Record</th>
+              <th>Points toward</th>
+              <th>Safety / owner</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Camera-only observation</td>
+              <td>Next low-risk firing or controlled warm-up</td>
+              <td>E998 display, segment, temperature, heat LED, error codes, and a visible clock.</td>
+              <td>Distinguishes display power loss/reboot from normal display with missing heat output.</td>
+              <td>Low risk if the camera is kept away from heat. No electrical work.</td>
+            </tr>
+            <tr>
+              <td>Cold electrical inspection</td>
+              <td>Kiln isolated and verified dead</td>
+              <td>CEE pins, socket, cable glands, terminal torque, discoloration, arcing, burnt smell, earth continuity.</td>
+              <td>Weak connector, loose neutral/phase, damaged cable, poor installation from the earlier electrician work.</td>
+              <td>Qualified electrician or kiln technician.</td>
+            </tr>
+            <tr>
+              <td>Full-load moderate-temperature test</td>
+              <td>Empty/light kiln, modest setpoint, supervised</td>
+              <td>Voltage and current per phase, controller state, plug/socket/controller-box temperatures every 1-5 minutes.</td>
+              <td>Voltage sag, phase loss, intermittent connector, relay/SSR fault, heat-aggravated controller issue.</td>
+              <td>Qualified electrician for live measurements. Stop if any hot spot or smell appears.</td>
+            </tr>
+            <tr>
+              <td>Controller heat check</td>
+              <td>Same controlled test, ideally on a warm day and a cooler day</td>
+              <td>Room temperature, controller-case temperature, controller proximity to kiln, airflow, any Er.01 or reboot behavior.</td>
+              <td>Controller overheating or marginal internal power supply aggravated by ambient and kiln radiation.</td>
+              <td>No opening live boxes without a professional. External temperature readings only.</td>
+            </tr>
+            <tr>
+              <td>Element and relay/SSR verification</td>
+              <td>After connection safety is confirmed</td>
+              <td>Cold element resistance, current balance when heat is demanded, relay/SSR output behavior.</td>
+              <td>Aged element, failed element branch, failed relay/SSR/contactor, missing phase downstream of controller.</td>
+              <td>Kiln technician or electrician familiar with kiln internals.</td>
+            </tr>
+            <tr>
+              <td>Real firing validation</td>
+              <td>Only after the electrical path is considered safe</td>
+              <td>Witness cones at multiple heights, independent temperature log if available, kiln-circuit power log, controller video.</td>
+              <td>Confirms whether the kiln delivers correct heat work under a normal ceramic load.</td>
+              <td>Supervised firing. Do not use valuable work for the first validation.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
       <h2>Remote Monitoring And Control Ideas</h2>
       <p>The best near-term goal is visibility, not remote control: see whether the controller is alive, whether the kiln circuit is actually drawing power, whether all phases are present, and whether the kiln temperature follows the programmed curve. Because this kiln is likely around 7.3 kW and may be three-phase, ordinary consumer smart plugs or Wi-Fi relays must not be used to switch the kiln load.</p>
 

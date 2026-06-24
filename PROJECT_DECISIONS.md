@@ -32,3 +32,4 @@
 - 2026-06-24: Created the first HTML diagnostic report in `outputs/ceramic-kiln-diagnostic-report.html`.
 - 2026-06-24: Added remote monitoring and safe-control ideas to the HTML diagnostic report.
 - 2026-06-24: Added a weather, room-heat, and controller-proximity section to the HTML diagnostic report.
+- 2026-06-24: Added a test matrix to connect each proposed observation or measurement to the specific fault hypotheses it can distinguish.
