@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ceramic Kiln Fault Investigation - First Diagnostic Report</title>
+  <style>
+    :root {
+      --ink: #1d242b;
+      --muted: #66717c;
+      --line: #d9dee4;
+      --paper: #f6f4ef;
+      --panel: #ffffff;
+      --blue: #315f8f;
+      --red: #a8443b;
+      --amber: #b2782f;
+      --green: #2f6d56;
+      --soft-blue: #e9f1f8;
+      --soft-red: #f7ece9;
+      --soft-amber: #fbf2df;
+      --soft-green: #e8f2ed;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+
+    a {
+      color: var(--blue);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    header {
+      background: #18232d;
+      color: #f7f4ed;
+      border-bottom: 6px solid var(--amber);
+    }
+
+    .wrap {
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    .hero {
+      padding: 48px 0 34px;
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 28px;
+      align-items: end;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(34px, 5vw, 58px);
+      line-height: 1;
+      letter-spacing: 0;
+      max-width: 900px;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 760px;
+      color: #d5d2cc;
+      font-size: 18px;
+    }
+
+    .meta {
+      display: grid;
+      gap: 8px;
+      padding: 18px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 8px;
+    }
+
+    .meta div {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      padding-bottom: 8px;
+    }
+
+    .meta div:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .meta span:first-child {
+      color: #b7c1ca;
+    }
+
+    main {
+      padding: 28px 0 56px;
+    }
+
+    section {
+      margin: 22px 0;
+      padding: 26px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(24, 35, 45, 0.04);
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 26px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 24px 0 10px;
+      font-size: 18px;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    ul, ol {
+      margin: 0;
+      padding-left: 22px;
+    }
+
+    li {
+      margin: 7px 0;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .finding {
+      padding: 16px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fbfcfd;
+    }
+
+    .finding strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .priority-high {
+      border-left: 5px solid var(--red);
+      background: var(--soft-red);
+    }
+
+    .priority-med {
+      border-left: 5px solid var(--amber);
+      background: var(--soft-amber);
+    }
+
+    .priority-low {
+      border-left: 5px solid var(--green);
+      background: var(--soft-green);
+    }
+
+    .note {
+      padding: 16px;
+      border-radius: 8px;
+      background: #fff7e7;
+      border: 1px solid #ead4a8;
+      margin: 16px 0;
+    }
+
+    .danger {
+      padding: 16px;
+      border-radius: 8px;
+      background: #fae9e5;
+      border: 1px solid #e5b8b0;
+      margin: 16px 0;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .spec {
+      padding: 14px;
+      border-radius: 8px;
+      background: #f7f9fb;
+      border: 1px solid var(--line);
+    }
+
+    .spec .label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .spec .value {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .flow div {
+      min-height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--soft-blue);
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+      background: white;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      background: #eef3f7;
+      font-size: 13px;
+      color: #3d4a55;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tag.high {
+      color: #7b281f;
+      background: #f5d5ce;
+    }
+
+    .tag.med {
+      color: #704812;
+      background: #f4dda7;
+    }
+
+    .tag.low {
+      color: #235840;
+      background: #cfe9dc;
+    }
+
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    figure {
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fafafa;
+    }
+
+    figure img {
+      width: 100%;
+      display: block;
+    }
+
+    figcaption {
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      background: white;
+    }
+
+    .timeline {
+      border-left: 3px solid var(--blue);
+      padding-left: 16px;
+      display: grid;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .event {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #f7f9fb;
+      border: 1px solid var(--line);
+    }
+
+    .event strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .checklist {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .checklist div {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcfd;
+    }
+
+    footer {
+      color: #56616b;
+      padding-bottom: 48px;
+    }
+
+    code {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #eef1f4;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.92em;
+    }
+
+    @media (max-width: 900px) {
+      .hero,
+      .summary,
+      .spec-grid,
+      .evidence-grid,
+      .checklist {
+        grid-template-columns: 1fr;
+      }
+
+      .flow {
+        grid-template-columns: 1fr;
+      }
+
+      section {
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap hero">
+      <div>
+        <h1>Ceramic Kiln Fault Investigation</h1>
+        <p class="subtitle">First structured diagnostic report from the ROHDE TE95S / Enitherm E998v documents, energy screenshots, and WhatsApp observations.</p>
+      </div>
+      <div class="meta" aria-label="Report metadata">
+        <div><span>Date</span><span>2026-06-24</span></div>
+        <div><span>Status</span><span>Initial analysis</span></div>
+        <div><span>Confidence</span><span>Medium, pending direct measurements</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>Current Conclusion</h2>
+      <div class="summary">
+        <div class="finding priority-high">
+          <strong>Most likely</strong>
+          Intermittent electrical connection or control-power fault, probably triggered by sustained high-current heating and/or heat around the connector/controller.
+        </div>
+        <div class="finding priority-med">
+          <strong>Possible</strong>
+          Relay/SSR/contactor or element-side issue causing the kiln to lose heating power near the top of the firing.
+        </div>
+        <div class="finding priority-low">
+          <strong>Less proven</strong>
+          Electricity supplier/night supply problem or a too-full kiln. Both can slow a firing, but they do not by themselves explain the controller going dark or rebooting.
+        </div>
+      </div>
+
+      <div class="danger">
+        <strong>Safety stance:</strong> do not keep doing high-temperature diagnostic firings with ware until the suspected weak connector/socket/control-power path has been checked by a qualified electrician or kiln technician. A loose high-current connection can overheat badly without necessarily tripping the breaker.
+      </div>
+
+      <p>The key symptom is not only "the kiln struggles near high temperature." The stronger symptom is "the programmer/controller appears to go off and on, and later would not turn back on, while the house breaker apparently did not trip." That points first to a local electrical/control issue rather than ceramic load alone.</p>
+    </section>
+
+    <section>
+      <h2>What We Know</h2>
+      <div class="spec-grid">
+        <div class="spec">
+          <span class="label">Kiln class</span>
+          <span class="value">ROHDE TE 95 S / TE 95 SX</span>
+        </div>
+        <div class="spec">
+          <span class="label">Nominal volume</span>
+          <span class="value">95 litres</span>
+        </div>
+        <div class="spec">
+          <span class="label">Max temperature</span>
+          <span class="value">1320 C</span>
+        </div>
+        <div class="spec">
+          <span class="label">Long-term application temp.</span>
+          <span class="value">1290 C</span>
+        </div>
+        <div class="spec">
+          <span class="label">Electrical power</span>
+          <span class="value">7.3 kW</span>
+        </div>
+        <div class="spec">
+          <span class="label">Likely supply</span>
+          <span class="value">3/N/PE 400 V AC</span>
+        </div>
+        <div class="spec">
+          <span class="label">Likely connector</span>
+          <span class="value">CEE 16 A</span>
+        </div>
+        <div class="spec">
+          <span class="label">Controller observed</span>
+          <span class="value">Enitherm E998v</span>
+        </div>
+      </div>
+
+      <p class="note">The exact nameplate still needs to be photographed. Ceram Decor also lists a 230 V / 32 A value for the model, while ROHDE's current page lists the standard TE 95 S supply as 3/N/PE 400 V AC with CEE 16 A. The red industrial connector in the photos is consistent with a three-phase installation, but the nameplate decides.</p>
+
+      <h3>Controller facts from the E998v manual</h3>
+      <ul>
+        <li>The E998 controller runs programs by segments 0 to 8. Each segment stores a target temperature and a time.</li>
+        <li>During firing, segment parameters can be viewed but not modified.</li>
+        <li>The E998v box-with-connector wiring includes control outputs for a safety relay and heating relays Z1 to Z4, plus thermocouple inputs.</li>
+        <li>Error codes include small/big power cut, ambient temperature above 65 C, thermocouple failures, maximum-temperature events, and "non-following" in heating or cooling for zones Z1 to Z4.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>How The System Interacts</h2>
+      <p>For this investigation, the important chain is:</p>
+      <div class="flow" aria-label="Kiln system map">
+        <div>Grid / solar / house meter</div>
+        <div>Breaker + CEE plug + connector</div>
+        <div>E998v controller + thermocouple</div>
+        <div>Safety relay + heat relays / SSRs</div>
+        <div>Heating elements + kiln load</div>
+      </div>
+      <p>The controller reads the thermocouple and compares actual kiln temperature to the programmed curve. When it wants heat, it commands relays/SSRs/contactors to energize the elements. If the kiln heats too slowly, the controller may report a "non-follow" heating fault. If the controller itself loses power, the display goes dark or reboots and the energy graph may show sudden drops.</p>
+
+      <p>ROHDE's current toploader documentation says power is controlled by electronic solid-state relays, but the older E998v manual uses generic relay outputs. The actual hardware in this specific kiln should be confirmed by the technician.</p>
+    </section>
+
+    <section>
+      <h2>Observed Evidence</h2>
+      <div class="timeline">
+        <div class="event">
+          <strong>Hypothesis stated in WhatsApp</strong>
+          Between about 2:00 and 7:00 there seems to be a problem in both firings: consumption goes on/off instead of rising smoothly. Proposed explanations were supplier electricity issue, kiln issue at the end of firing, or very full kiln.
+        </div>
+        <div class="event">
+          <strong>Controller behavior</strong>
+          A message says the firing was relaunched at 11:00; later the programmer was no longer running, the breaker had not tripped, and turning it off/on did not restore it. A smaller screenshot inside the WhatsApp image says the display went off at about 373 C and then came back on.
+        </div>
+        <div class="event">
+          <strong>Connection concern</strong>
+          The ceramist remembers previous trouble with the kiln connection when the electrician was there, describes the connection as weak, and suspects a false contact.
+        </div>
+        <div class="event">
+          <strong>Pattern concern</strong>
+          The failure is described as happening at the same stage of the firing, not randomly. That can still be a connector/relay fault if the same stage corresponds to sustained high current, higher local heat, or maximum duty cycle.
+        </div>
+      </div>
+
+      <h3>Energy screenshots</h3>
+      <p>The report assumes the May 29-30 screenshots are the earlier/normal firing and the June 19-20 screenshots are the later/problem firing. This should be confirmed.</p>
+      <div class="evidence-grid">
+        <figure>
+          <img src="kiln-report-assets/energy-2026-05-29.png" alt="Net electricity graph for 2026-05-29">
+          <figcaption>2026-05-29: net consumption rises through the afternoon/evening, consistent with the kiln ramping and demanding more duty cycle.</figcaption>
+        </figure>
+        <figure>
+          <img src="kiln-report-assets/energy-2026-05-30.png" alt="Net electricity graph for 2026-05-30">
+          <figcaption>2026-05-30: high overnight consumption until early morning, then very low consumption. This could be a normal completion/cooling phase if this was the successful firing.</figcaption>
+        </figure>
+        <figure>
+          <img src="kiln-report-assets/energy-2026-06-19.png" alt="Net electricity graph for 2026-06-19">
+          <figcaption>2026-06-19: afternoon/evening consumption again rises strongly, similar to the start of a normal firing.</figcaption>
+        </figure>
+        <figure>
+          <img src="kiln-report-assets/energy-2026-06-20.png" alt="Net electricity graph for 2026-06-20">
+          <figcaption>2026-06-20: overnight pattern is more erratic and daytime does not show clear 7.3 kW kiln operation. The negative bars mean photovoltaic injection or net export may be masking smaller loads.</figcaption>
+        </figure>
+      </div>
+
+      <div class="note">
+        <strong>Important limitation:</strong> these graphs appear to be net house import/export, not direct kiln power. If solar is producing, the kiln can reduce injection instead of appearing as positive consumption. Also, although the UI says "hourly", the number of bars and peaks around 3.3 kWh suggest the export may use shorter buckets such as 30 minutes. A 7.3 kW kiln running full for 30 minutes would consume about 3.65 kWh, close to the observed peaks. Raw CSV data is needed before drawing strong conclusions from the bars.
+      </div>
+    </section>
+
+    <section>
+      <h2>Weather, Room Heat, And Controller Proximity</h2>
+      <p>The controller is close to the kiln, and the room may have been hot during the recent Dieulefit heat spell. This is relevant because the E998 error list includes <strong>Er.01: ambient temperature above 65 C</strong>. Outside air will not reach that value, but a controller box near a hot kiln, in a poorly ventilated room, can run much hotter than the outdoor shade temperature.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Assumed firing status</th>
+              <th>Outdoor max / min</th>
+              <th>Mean outdoor temp.</th>
+              <th>Interpretation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>2026-05-29</td>
+              <td>Earlier / likely normal firing</td>
+              <td>28.6 C / 18.6 C</td>
+              <td>24.1 C</td>
+              <td>Warm, but not extreme. Still enough to make a small workshop uncomfortable during a long firing.</td>
+            </tr>
+            <tr>
+              <td>2026-05-30</td>
+              <td>Earlier / likely normal firing completion</td>
+              <td>28.5 C / 19.3 C</td>
+              <td>24.0 C</td>
+              <td>Similar to May 29. The night stayed warm, but cooler than the later failed period.</td>
+            </tr>
+            <tr>
+              <td>2026-06-19</td>
+              <td>Later / suspected problem firing start</td>
+              <td>31.2 C / 19.5 C</td>
+              <td>25.5 C</td>
+              <td>Hotter than the May firing, so the controller and connector had less cooling margin.</td>
+            </tr>
+            <tr>
+              <td>2026-06-20</td>
+              <td>Later / suspected problem firing continuation</td>
+              <td>32.9 C / 20.8 C</td>
+              <td>27.0 C</td>
+              <td>Clearly hotter. A warm night above 20 C plus kiln heat could keep the controller/connector area from cooling between high-duty periods.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="note">Weather data should be treated as a correlation, not a diagnosis. The Open-Meteo historical data is model/reanalysis data for the Dieulefit area; it estimates outdoor conditions, not the actual workshop temperature next to the kiln. Météo-France also reports an exceptional heat-wave context in France around June 24-25, which supports tracking ambient heat carefully for any next firing.</p>
+
+      <h3>Why this matters technically</h3>
+      <ul>
+        <li>Electronic controllers, relays, SSRs, connectors, and terminal blocks all become less forgiving when already hot.</li>
+        <li>A loose connection can heat itself under current; high room temperature makes that heat accumulation worse.</li>
+        <li>If the controller power supply or internal board is marginal, heat can make it reboot or go dark while the breaker does not trip.</li>
+        <li>A fault that appears at the same stage of firing may actually correspond to the same combination of high kiln temperature, high duty cycle, and high controller-box temperature.</li>
+      </ul>
+
+      <h3>How to test the heat hypothesis</h3>
+      <ul>
+        <li>During the next controlled test, record room temperature, controller-box exterior temperature, plug/socket temperature, and kiln-circuit power every 1-5 minutes.</li>
+        <li>Use an infrared thermometer or thermal camera to compare the CEE plug/socket, controller connector, breaker, and controller case while the kiln is drawing high power.</li>
+        <li>Try a diagnostic firing in the morning or on a cooler day, with good room ventilation, and compare with a hot-day firing.</li>
+        <li>If safe and practical, place a fan to move air around the controller/control box area, without blowing dust into live electrics or onto ware.</li>
+        <li>Add an alert threshold for controller-box exterior temperature; if it climbs unusually, stop the test and inspect before another firing.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Possible Causes Ranked</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Cause</th>
+              <th>Why it fits</th>
+              <th>Why it may not fit</th>
+              <th>How to confirm or reject</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag high">High</span></td>
+              <td>Weak CEE plug/socket, connector pin, terminal block, neutral/phase feed, or control-power connection</td>
+              <td>Explains controller going off/on without house breaker trip. Fits known history of weak connection. Can appear only at high duty cycle because loose contacts heat, oxidize, and expand.</td>
+              <td>If the controller never truly went dark, this becomes less dominant.</td>
+              <td>Qualified electrician inspects cold, torques terminals to spec, checks discoloration/arcing, then uses thermal camera and voltage logging under load.</td>
+            </tr>
+            <tr>
+              <td><span class="tag high">High</span></td>
+              <td>E998v internal power supply, board, connector, or controller overheating</td>
+              <td>Explains display death/reboot and failure to restart. E998 has an ambient temperature over 65 C error class. A hot control box near a kiln is a credible stress point, especially because the suspected failed dates were hotter than the earlier working dates.</td>
+              <td>Would not necessarily explain large house consumption changes unless it disables heating too.</td>
+              <td>Log controller supply voltage, room temperature, and controller-box temperature; inspect E998 connector and internal supply; watch for error code Er.01 or repeated boot sequence.</td>
+            </tr>
+            <tr>
+              <td><span class="tag med">Medium</span></td>
+              <td>Heating relay/SSR/contactor or element terminal failing open when hot</td>
+              <td>Explains failure to maintain heating near top temperature and on/off electrical consumption. Relays/SSRs are the components that physically switch element power.</td>
+              <td>Usually the controller display stays on and may report a non-follow error rather than going dark.</td>
+              <td>During heat call, compare heat LED/output command with clamp current on each phase/element circuit. Missing current while heat is demanded points here.</td>
+            </tr>
+            <tr>
+              <td><span class="tag med">Medium</span></td>
+              <td>Loss of one phase or voltage drop on the kiln circuit</td>
+              <td>A partial supply issue can make a three-phase kiln heat weakly, especially near final temperature. A bad breaker, socket, or long undersized cable can cause voltage drop under sustained load.</td>
+              <td>Does not by itself explain E998 display going dead unless it affects the phase/neutral feeding the controller.</td>
+              <td>Measure phase-to-phase and phase-to-neutral voltages at the kiln under full load, plus current per phase. Compare to nameplate and expected balance.</td>
+            </tr>
+            <tr>
+              <td><span class="tag med">Medium</span></td>
+              <td>Old or degraded heating elements</td>
+              <td>Elements age by increasing resistance, reducing amperage and heat. This usually first appears as slow top-end heating or inability to reach cone/temperature.</td>
+              <td>Does not explain a controller going completely off, and would usually degrade gradually rather than suddenly.</td>
+              <td>Measure cold resistance of each element, compare between elements and to manufacturer values, and use witness cones in the kiln.</td>
+            </tr>
+            <tr>
+              <td><span class="tag med">Medium</span></td>
+              <td>Very full or poorly distributed kiln load</td>
+              <td>Heavy loads can slow temperature rise and create zone lag, especially at high temperature. This can trigger non-follow behavior.</td>
+              <td>Does not explain programmer power loss. Also, the TE95S is intended for regular stoneware-range firing if electrical supply and elements are healthy.</td>
+              <td>Run a controlled empty/light diagnostic firing with the same program to moderate temperature, then compare to a normally loaded firing with cones.</td>
+            </tr>
+            <tr>
+              <td><span class="tag low">Lower</span></td>
+              <td>Electricity supplier / grid voltage problem at night</td>
+              <td>Low voltage can reduce kiln power. A utility or neighborhood voltage issue is possible and should be measured, not guessed.</td>
+              <td>Night-time grid voltage is often better, not worse. The graphs alone cannot prove a supplier fault. Local connector/circuit evidence is stronger.</td>
+              <td>Measure voltage at the delivery point and at the kiln under load. In France, low-voltage nominal supply is 230/400 V with a +/-10% admissible range averaged over 10 minutes.</td>
+            </tr>
+            <tr>
+              <td><span class="tag low">Lower</span></td>
+              <td>Thermocouple or program entry fault</td>
+              <td>Bad thermocouple data or a wrong segment can make the controller behave unexpectedly or end heating early.</td>
+              <td>Does not explain the display losing power. Program change was noted but not enough to explain power cycling.</td>
+              <td>Read and photograph every active segment, check for chained program/0 C segment, inspect thermocouple wiring, and compare with independent cones or thermocouple logger.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Diagnostic Strategy</h2>
+      <h3>1. Capture baseline information before touching the kiln</h3>
+      <div class="checklist">
+        <div>
+          <strong>Kiln identity</strong>
+          <ul>
+            <li>Nameplate photo: model, voltage, phase count, kW, amperage, serial number, year.</li>
+            <li>Photo of CEE plug/socket and any adapters or extension cables.</li>
+            <li>Photo of breaker/differential feeding the kiln.</li>
+          </ul>
+        </div>
+        <div>
+          <strong>Program identity</strong>
+          <ul>
+            <li>Program number used.</li>
+            <li>Segment 0 to 8 target temperatures and times.</li>
+            <li>Any hold/soak and any chained program indication.</li>
+          </ul>
+        </div>
+        <div>
+          <strong>Failure log</strong>
+          <ul>
+            <li>Exact time of start, exact time of symptoms, and temperature displayed.</li>
+            <li>Whether the display is dark, rebooting, or still on.</li>
+            <li>Any error code displayed after restart.</li>
+          </ul>
+        </div>
+        <div>
+          <strong>House energy context</strong>
+          <ul>
+            <li>Export raw Linky/Enedis data if available, not only screenshots.</li>
+            <li>Note photovoltaic production and other large appliances.</li>
+            <li>Record whether another kiln or heater is on the same supply.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>2. Do a professional electrical inspection</h3>
+      <p>This should be done with power isolated, then under controlled load by a qualified person. Priorities:</p>
+      <ul>
+        <li>Inspect CEE plug/socket, connector pins, cable glands, controller connector, terminal blocks, breaker, contactor/SSR terminals, and element tail connections.</li>
+        <li>Look for discoloration, melted plastic, oxidized pins, loose screws, wire damage, arcing marks, or burnt smell.</li>
+        <li>Check cable section and run length against the kiln current and breaker.</li>
+        <li>Verify earth continuity. The E998v wiring page explicitly calls out the earth wire as important.</li>
+      </ul>
+
+      <h3>3. Run an instrumented full-power test to modest temperature</h3>
+      <p>Do not use valuable work. Use an empty/light load and a test program to a safe moderate setpoint. During the test, capture:</p>
+      <ul>
+        <li>Voltage at the kiln with heat off and with heat demanded.</li>
+        <li>Current on each phase when heat is demanded.</li>
+        <li>Controller display and heat LED/output state on video.</li>
+        <li>Thermal-camera or infrared readings of plug, socket, connector, breaker, controller box, and relay/SSR area.</li>
+      </ul>
+      <p>If a hot spot appears at a connector or terminal, stop and repair before any further firing.</p>
+
+      <h3>4. Use witness cones or independent temperature logging for real firings</h3>
+      <p>Energy data says "power was used"; it does not prove the clay received the correct heat work. Use witness cones near bottom, middle, and top shelves, or an independent thermocouple logger, to separate electrical failure from load/temperature-distribution problems.</p>
+    </section>
+
+    <section>
+      <h2>Remote Monitoring And Control Ideas</h2>
+      <p>The best near-term goal is visibility, not remote control: see whether the controller is alive, whether the kiln circuit is actually drawing power, whether all phases are present, and whether the kiln temperature follows the programmed curve. Because this kiln is likely around 7.3 kW and may be three-phase, ordinary consumer smart plugs or Wi-Fi relays must not be used to switch the kiln load.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>What to install</th>
+              <th>What it proves</th>
+              <th>Implementation notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag high">Start here</span></td>
+              <td>Wi-Fi camera aimed at the E998v display and heat/status LEDs</td>
+              <td>Confirms whether the controller display goes dark, reboots, shows an error, changes segment, or simply stops commanding heat.</td>
+              <td>Place it far enough from kiln heat. It should capture the display, the heat LED, and ideally a clock/timestamp. This is the fastest low-risk upgrade.</td>
+            </tr>
+            <tr>
+              <td><span class="tag high">Very useful</span></td>
+              <td>Dedicated three-phase energy monitor on the kiln feed</td>
+              <td>Shows voltage, current, and active power per phase. This can reveal phase loss, intermittent drops, voltage sag, or whether the kiln stops drawing current while the controller is still running.</td>
+              <td>Examples: Shelly Pro 3EM, Shelly 3EM Gen3, or OpenEnergyMonitor emonPi3. Install inside the electrical panel by a qualified electrician. Monitor the kiln circuit, not only the whole house.</td>
+            </tr>
+            <tr>
+              <td><span class="tag med">Important</span></td>
+              <td>Independent temperature logger or witness cones</td>
+              <td>Separates electrical power from ceramic heat work. If current is normal but temperature lags, load, elements, insulation, or thermocouple accuracy become more likely.</td>
+              <td>Use a kiln-rated thermocouple and keep the logger outside the hot area. Many Wi-Fi loggers accept Type K but cheap probes are not suitable for 1280 C service. Existing ROHDE/Ceram Decor data mentions Type S coupling, so confirm thermocouple type before buying.</td>
+            </tr>
+            <tr>
+              <td><span class="tag med">Good add-on</span></td>
+              <td>Temperature sensors on the outside of the controller box, plug/socket area, and nearby wall</td>
+              <td>Helps detect a connection heating up before it fails. A bad high-current connection often creates a local hot spot before a breaker trips.</td>
+              <td>Do not put consumer sensors inside live electrical boxes. Use an electrician or thermal camera for live-panel checks.</td>
+            </tr>
+            <tr>
+              <td><span class="tag med">Later</span></td>
+              <td>Modern Wi-Fi kiln controller, if compatible</td>
+              <td>Can provide proper firing curves, current segment, target/actual temperature, program management, and archived firing data.</td>
+              <td>ROHDE myKiln works with Wi-Fi capable controllers such as ST 310, ST 411, ST 630, and ST 632. A technician must confirm compatibility with the existing kiln wiring, safety relay, thermocouple, and connector.</td>
+            </tr>
+            <tr>
+              <td><span class="tag low">Control only</span></td>
+              <td>Remote emergency stop / power cut using a rated contactor or shunt-trip design</td>
+              <td>Allows remote shutdown if monitoring shows abnormal behavior.</td>
+              <td>Remote off can be useful. Remote start is a bad default for a kiln: someone should be physically present to confirm load, clearances, venting, lid, surroundings, and controller program. Any contactor must be rated for the kiln circuit and installed by an electrician.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Suggested debugging setup</h3>
+      <ol>
+        <li>Install a Wi-Fi camera first. For the next firing, record the controller display continuously so we know if the E998v loses power, shows an error code, or continues normally while heating stops.</li>
+        <li>Ask an electrician to add a three-phase power logger on the kiln circuit. Capture at least voltage, current, and active power per phase at one-minute resolution or better.</li>
+        <li>Keep a simple firing log beside the kiln: start time, program, load description, observed temperatures, errors, breaker state, and any odd smell/noise/heat at the plug or controller.</li>
+        <li>Add witness cones or an independent thermocouple logger for a real firing once the electrical connection is considered safe.</li>
+        <li>Only after the fault is understood, evaluate replacing the E998v with a modern Wi-Fi controller or adding a remote emergency-stop contactor.</li>
+      </ol>
+
+      <h3>Useful alerts</h3>
+      <ul>
+        <li><strong>Power drop alert:</strong> kiln circuit power falls near zero for more than 1-2 minutes during a ramp segment.</li>
+        <li><strong>Phase alert:</strong> one phase current drops to zero while other phases remain loaded.</li>
+        <li><strong>Voltage alert:</strong> kiln voltage falls outside an agreed threshold under load, or drops much more at the kiln than at the main panel.</li>
+        <li><strong>Heat lag alert:</strong> actual temperature stops rising while the program is still ramping and power demand is high.</li>
+        <li><strong>Hot connector alert:</strong> plug/socket/controller-box exterior temperature rises abnormally compared with the room.</li>
+      </ul>
+
+      <h3>What this can debunk</h3>
+      <ul>
+        <li><strong>Supplier electricity problem:</strong> if the main supply voltage stays normal while the kiln circuit drops or loses a phase, the issue is local.</li>
+        <li><strong>Weak connector:</strong> if power or controller display cuts out while a plug/socket/connector area heats up, the connector path becomes the prime suspect.</li>
+        <li><strong>Bad relay or element circuit:</strong> if the controller asks for heat but one phase/element circuit has no current, the issue is downstream of the controller command.</li>
+        <li><strong>Too-full kiln:</strong> if power and phases are stable but temperature rises too slowly, load distribution, elements, insulation, or thermocouple accuracy become stronger suspects.</li>
+        <li><strong>Controller fault:</strong> if kiln supply remains stable but the E998v display goes dark or reboots, the controller power supply or internal electronics move up the list.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Decision Tree For The Next Failure</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Observed symptom</th>
+              <th>Most useful interpretation</th>
+              <th>Next check</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Controller display goes dark or reboots, breaker does not trip</td>
+              <td>Local controller power path, CEE/connector/neutral/phase, or controller internal power fault</td>
+              <td>Measure controller supply voltage at the moment of failure; inspect power connections and E998v connector.</td>
+            </tr>
+            <tr>
+              <td>Controller stays on, heat LED/output demands heat, but no or low current</td>
+              <td>Relay/SSR/contactor, phase, element, or element terminal issue</td>
+              <td>Clamp current on each phase/element branch and compare to expected nameplate draw.</td>
+            </tr>
+            <tr>
+              <td>Controller stays on, but heat LED/output is off while kiln is below target</td>
+              <td>Program state, thermocouple reading, safety interlock, maximum-temperature logic, or controller decision</td>
+              <td>Read current segment, displayed temperature, error code, thermocouple status, and safety interlock state.</td>
+            </tr>
+            <tr>
+              <td>E998 error Er.02 or Er.03</td>
+              <td>Controller detected a small or large power cut</td>
+              <td>Correlate with voltage logger and Linky outage/event data.</td>
+            </tr>
+            <tr>
+              <td>E998 error Er.13, Er.23, Er.33, or Er.43</td>
+              <td>Zone is not following the heating curve</td>
+              <td>Check element resistance, relay/SSR output, phase current, voltage under load, and load distribution.</td>
+            </tr>
+            <tr>
+              <td>E998 thermocouple error or unrealistic temperature jumps</td>
+              <td>Thermocouple or thermocouple wiring fault</td>
+              <td>Inspect thermocouple, compensation cable polarity/type, connector pins, and compare with independent temperature reading.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Questions To Resolve Next</h2>
+      <ol>
+        <li>Can we get a clear photo of the kiln nameplate and the electrical breaker feeding it?</li>
+        <li>Can she write or photograph the exact E998 program: segment targets and durations?</li>
+        <li>During the failure, did the E998 display become completely dark, or did it stay on while heating stopped?</li>
+        <li>Were any error codes shown after the fault? Especially Er.02, Er.03, Er.13/23/33/43, thermocouple errors, or Er.01.</li>
+        <li>Does the site have solar PV, and can raw import/export data be exported for May 29-30 and June 19-20?</li>
+        <li>Was the May 29-30 firing definitely successful, and was the June 19-20 firing definitely the failed one?</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Evidence Images From Conversation</h2>
+      <div class="evidence-grid">
+        <figure>
+          <img src="kiln-report-assets/controller-e998v.png" alt="Enitherm E998v kiln controller photo">
+          <figcaption>Installed Enitherm E998v controller.</figcaption>
+        </figure>
+        <figure>
+          <img src="kiln-report-assets/whatsapp-hypotheses.png" alt="WhatsApp message with hypotheses">
+          <figcaption>Initial hypotheses: supplier issue, kiln issue, or full kiln load.</figcaption>
+        </figure>
+        <figure>
+          <img src="kiln-report-assets/whatsapp-controller-off-on.png" alt="WhatsApp message about controller off and on">
+          <figcaption>Failure report: programmer no longer running, no breaker trip, controller went off/on near 373 C.</figcaption>
+        </figure>
+        <figure>
+          <img src="kiln-report-assets/whatsapp-connector-box.png" alt="WhatsApp message with connector box photos">
+          <figcaption>Connector concern: box looked visually OK but connection to kiln was remembered as weak.</figcaption>
+        </figure>
+        <figure>
+          <img src="kiln-report-assets/whatsapp-faux-contact.png" alt="WhatsApp message suspecting false contact">
+          <figcaption>False-contact suspicion from video observation.</figcaption>
+        </figure>
+        <figure>
+          <img src="kiln-report-assets/whatsapp-same-stage.png" alt="WhatsApp message about same firing stage">
+          <figcaption>Pattern concern: symptoms occur around the same firing stage/time, suggesting a temperature or duty-cycle link.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>Sources Consulted</h2>
+      <ul>
+        <li><a href="https://www.rohde.eu/en/arts-and-crafts/products/toploaders/te-s-series/te-95-s/te-95-sx">ROHDE TE 95 S / TE 95 SX product page</a> - technical data: 95 litres, 1320 C Tmax, 1290 C application temperature, 7.3 kW, 3/N/PE 400 V AC, CEE 16 A.</li>
+        <li><a href="https://www.ceram-decor.fr/serietes/8502-four-vertical-te95s-1320-c-rohde.html">Ceram Decor TE95S product page</a> - French reseller data including 7.3 kW, 32 A at 230 V, 16 A at 400 V, type S pyrometer coupling, 3 heating elements.</li>
+        <li><a href="https://www.ceram-decor.fr/img/cms/Notice_E998.pdf">Notice Enitherm / L3M E998</a> - segment programming, connector wiring, relay outputs, and error-code list.</li>
+        <li><a href="https://www.rohde.eu/media/pdf/3d/36/9c/ROHDE-Kilns-and-machinery-catalogue.pdf">ROHDE Kilns and Machinery catalogue</a> - TE-S table, solid-state relay note, lid contact switch and overtemperature protection notes.</li>
+        <li><a href="https://hotkilns.com/support/pottery-kiln-knowledgebase/what-do-if-kiln-fires-slowly">L&amp;L Kilns: what to do if the kiln fires slowly</a> - voltage drop, old elements, relays, bad wiring, and full-load amperage checks.</li>
+        <li><a href="https://hotkilns.com/support/troubleshooting/electrical">L&amp;L Kilns: electrical troubleshooting</a> - voltage checks under load, circuit voltage drop, large loads, and breaker/cable issues.</li>
+        <li><a href="https://hotkilns.com/support/troubleshooting/elements">L&amp;L Kilns: element troubleshooting</a> - element aging, resistance increase, slow firing, relay and low-voltage causes.</li>
+        <li><a href="https://kilnarts.org/education/kilns-101/maintaining/relays/">Kiln Arts: relays</a> - controller-to-relay relationship and relay failure behavior.</li>
+        <li><a href="https://www.enedis.fr/media/1931/download">Enedis low-voltage connection document</a> - France low-voltage nominal 230/400 V and +/-10% admissible range averaged over 10 minutes.</li>
+        <li><a href="https://www.rohde.eu/en/arts-and-crafts/products/controllers/rohde-st-310">ROHDE ST 310 controller page</a> - Wi-Fi-enabled controller compatibility with ROHDE myKiln.</li>
+        <li><a href="https://mykiln.eu/en/help/first-steps/how-can-i-integrate-my-rohde-controller-into-my-w-lan/">ROHDE myKiln Wi-Fi requirements</a> - requires Wi-Fi router, Wi-Fi capable ROHDE controller, and phone/tablet/computer.</li>
+        <li><a href="https://brannpunkt.se/wp-content/uploads/2024/08/BA-ST310-2023-EN.pdf">ROHDE ST 310 instruction manual</a> - app recording, monitoring, firing-curve archive, and program transfer functions.</li>
+        <li><a href="https://us.shelly.com/products/shelly-pro-3em-400">Shelly Pro 3EM-400</a> - DIN-rail three-phase energy meter with Wi-Fi/LAN and per-phase one-minute historical data.</li>
+        <li><a href="https://us.shelly.com/products/shelly-3em-63w-gen3">Shelly 3EM Gen3</a> - compact three-phase energy meter with Wi-Fi, real-time voltage/current/power values, and local logs.</li>
+        <li><a href="https://us.shelly.com/products/shelly-pro-3em-switch-add-on">Shelly Pro 3EM Switch Add-on</a> - dry-contact add-on intended to control contactors, limited to low-current switching.</li>
+        <li><a href="https://openenergymonitor.org/">OpenEnergyMonitor emonPi3</a> - local/remote logging for single or three-phase monitoring, wired temperature sensing, and pulse counting.</li>
+        <li><a href="https://lascarelectronics.com/product/data-loggers/temperature-data-loggers/easylog-el-wifi-tc/">Lascar EL-WiFi-TC</a> - Wi-Fi thermocouple logger using J/K/T probes; supplied probe is only low-temperature and would need a kiln-rated probe for kiln use.</li>
+        <li><a href="https://www.graphteccorp.com/logger/gl100/">Graphtec GL100 logger</a> - compact logger supporting K-type thermocouple measurements up to 1370 C.</li>
+        <li><a href="https://archive-api.open-meteo.com/v1/archive?latitude=44.5233&amp;longitude=5.0655&amp;start_date=2026-05-29&amp;end_date=2026-06-20&amp;daily=temperature_2m_max,temperature_2m_min,temperature_2m_mean,apparent_temperature_max,apparent_temperature_min&amp;timezone=Europe%2FParis">Open-Meteo Historical Weather API query</a> - model/reanalysis outdoor temperatures for Dieulefit-area coordinates on the firing comparison dates.</li>
+        <li><a href="https://meteofrance.com/previsions-meteo-france/dieulefit/26220">Météo-France Dieulefit forecast page</a> - current local forecast and national heat-wave context around June 24-25, 2026.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>Prepared as a working diagnostic report. It is not an electrical repair instruction. Live high-voltage testing and high-current terminal work should be done only by a qualified professional.</p>
+  </footer>
+</body>
+</html>
